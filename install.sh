@@ -181,7 +181,7 @@ main() {
   case "$edition" in free|standard|pro) ;; *) usage >&2; die "--edition must be free, standard or pro" ;; esac
   if [ "$edition" != free ]; then
     [ -n "$token" ] || die "--token is missing. Create one under Install token on $SITE/account"
-    [[ "$token" =~ ^cti_[A-Za-z0-9_-]{20,}$ ]] || die "--token doesn't look like an install token (cti_ followed by 43 characters); copy it again from $SITE/account"
+    [[ "$token" =~ ^cti_[A-Za-z0-9_-]{20,}$ ]] || die "--token doesn't look like an install token (it starts with cti_); copy it whole from $SITE/account"
   fi
   [[ "$version" =~ ^(latest|v?[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*)$ ]] || die "--version must look like v1.0.0"
   case "$mode" in testnet|mainnet) ;; *) die "--mode must be testnet or mainnet" ;; esac
@@ -254,7 +254,9 @@ main() {
     fi
   done
 
+  local fresh=0
   if [ ! -f .env ]; then
+    fresh=1
     say "Generating secrets (coldtill init)"
     chown "$APP_UID:$APP_UID" "$dir"
     local args=(init --dir /work --mode "$mode")
@@ -299,7 +301,11 @@ main() {
   url=$(sed -n 's/^COLDTILL_SITE_URL=//p' .env)
   echo
   echo "Coldtill ${edition^} ${release:-} is starting at $url"
-  echo "Open it to create the root account, then enable two-factor authentication."
+  if [ "$fresh" = 1 ]; then
+    echo "Open it to create the root account, then enable two-factor authentication."
+  else
+    echo "Open it and sign in."
+  fi
   if [[ $url =~ ^https?://[^/]+/. ]]; then
     echo "Coldtill listens on http://127.0.0.1:8080 for your reverse proxy. Point its location for that path there:"
     echo "https://coldtill.com/docs/guides/domains-and-dashboard/#run-coldtill-under-a-path-of-another-site"
